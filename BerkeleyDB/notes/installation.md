@@ -31,6 +31,6 @@ We can use the DBMS with another programming language, for example Python. The s
 2) `pip install berkeleydb`  
 3) to use it : `from berkeleydb import db`
 
-Therefore, the library would be installed at ".venv/lib/python3.12/site-packages/berkeleydb/"
+Therefore, the library would be installed at ".venv/lib/python3.12/site-packages/berkeleydb/".
 
-This Python library is a layer of abstraction that allows to load and execute functions of the DBMS. It is a bridge between the Python program and the C API code. Each function of te C API code is mapped to a Python function: when we call the Python function, it calls the C function of the DBMS. Here again, it is single-threaded: the Python program calls a Python function that calls a C function of libdb.so.
+This Python library can be seen as a layer of abstraction that allows to load and execute functions of the DBMS. It is a bridge between the Python program and the C API code. Each function of te C API code is mapped to a Python function: when we call the Python function, it calls the C function of the DBMS. Here again, it is single-threaded: the Python program calls a Python function that calls a C function of libdb.so.
