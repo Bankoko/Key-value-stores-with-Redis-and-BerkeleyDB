@@ -1,4 +1,4 @@
-# Key-value-stores-with-Redis-and-BerkeleyDB
+# Key value stores with Redis and BerkeleyDB
 
 ## Team members:     
 Chakroune Reda  
