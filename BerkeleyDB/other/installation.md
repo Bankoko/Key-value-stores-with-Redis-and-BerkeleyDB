@@ -18,8 +18,8 @@ The used of the .so implies that the compiled program is lighter but needs that 
 
 In practice, we write our C code with `#include <lib.h>`. The pre-processor will copy the content of the header file to the C file and check that the code is well-written (such as functions are called correctly). To compile, we need to link libdb.so: `-ldb` is the flag that does that.
   
-`gcc database.c -o test_db -ldb`  
-`./test_db`  
+`gcc app.c -o app -ldb`  
+`./app`  
 
 One important thing to note: by default, programs are mono-process and single-threaded. Hence, in our case, the same thread executes both the application code and the internal database functions. Therefore, if a database function crashes: the whole application crashes. This is an important trade-off. We get rid of the Client-Server communication so it is faster but there are no encapsulation so the program is weaker.
 
@@ -31,4 +31,6 @@ We can use the DBMS with another programming language, for example Python. The s
 2) `pip install berkeleydb`  
 3) to use it : `from berkeleydb import db`
 
-This Python library allows to load and execute functions of the DBMS. This Python library allows to load and execute functions of the DBMS. It is a wrapper between the Python program and the C API code. Each function of te C API code is mapped to a Python function: when we call the Python function, it calls the C function of the DBMS. Here again, it is single-threaded: the python program calls a python function that calls a C function of libdb.so.
+Therefore, the library would be installed at ".venv/lib/python3.12/site-packages/berkeleydb/"
+
+This Python library is a layer of abstraction that allows to load and execute functions of the DBMS. It is a bridge between the Python program and the C API code. Each function of te C API code is mapped to a Python function: when we call the Python function, it calls the C function of the DBMS. Here again, it is single-threaded: the Python program calls a Python function that calls a C function of libdb.so.
