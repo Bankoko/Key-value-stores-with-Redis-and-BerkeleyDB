@@ -6,7 +6,6 @@
 
 int main() {
     DB *dbp;
-    DB_ENV *envp;
     int ret;
 
     // 1. Initialize the database handle
