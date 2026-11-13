@@ -1,0 +1,36 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: redisinsight
+    ports:
+      - "5540:5540"
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: 6379
+      RI_REDIS_ALIAS: Local Redis
+    volumes:
+      - redisinsight-data:/data
+    depends_on:
+      - redis
+
+  benchmark:
+    build: .
+    container_name: benchmark
+    working_dir: /benchmark
+    volumes:
+      - ./benchmark:/benchmark
+    depends_on:
+      - redis
+
+volumes:
+  redis-data:
+  redisinsight-data:
