@@ -1,10 +1,21 @@
-FROM eclipse-temurin:11-jdk
+FROM eclipse-temurin:11-jdk-jammy
 
-# redis-tools / postgresql-client: used by run_benchmark.sh to reset the databases between runs.
-# bin/ycsb is launched with "python", so we alias it to python3.
+# Redis/PostgreSQL clients are used by run_benchmark.sh.
+# Native Berkeley DB Java API consists of the Java classes (db.jar) plus a JNI library.
+# Install both explicitly. The JNI library lives in an architecture-specific directory
+# (for example /usr/lib/x86_64-linux-gnu), which is not necessarily in java.library.path.
+# Symlink it into /usr/lib, which is in the JVM search path in this image.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git maven python3 curl redis-tools postgresql-client \
+ && apt-get install -y --no-install-recommends \
+      git maven python3 curl redis-tools postgresql-client \
+      libdb5.3-java libdb5.3-java-jni \
  && ln -sf /usr/bin/python3 /usr/bin/python \
+ && test -f /usr/share/java/db.jar \
+ && jar tf /usr/share/java/db.jar | grep -q 'com/sleepycat/db/Database.class' \
+ && JNI_LIB="$(dpkg -L libdb5.3-java-jni | grep '/libdb_java-5.3.so$' | head -n 1)" \
+ && test -n "$JNI_LIB" \
+ && ln -sf "$JNI_LIB" /usr/lib/libdb_java-5.3.so \
+ && test -e /usr/lib/libdb_java-5.3.so \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt
@@ -14,7 +25,17 @@ WORKDIR /opt/YCSB
 # bin/ycsb calls Maven again at run time (to build the classpath), so skip checkstyle there too.
 RUN mkdir -p .mvn && echo "-Dcheckstyle.skip=true" > .mvn/maven.config
 
-# --- Custom BerkeleyDB JE binding (YCSB has no official one) ---
+# Debian/Ubuntu ships native Berkeley DB's Java API as /usr/share/java/db.jar rather
+# than as a Maven Central artifact. Register that jar in this image's local Maven repo.
+RUN mvn -B install:install-file \
+      -Dfile=/usr/share/java/db.jar \
+      -DgroupId=com.sleepycat \
+      -DartifactId=db-native \
+      -Dversion=5.3.28 \
+      -Dpackaging=jar \
+      -DgeneratePom=true
+
+# --- Custom native Berkeley DB binding (YCSB has no official one) ---
 COPY berkeleydb /opt/YCSB/berkeleydb
 # 1) add the module to the root pom   2) register the "berkeleydb" binding in bin/ycsb
 RUN sed -i 's|<module>jdbc</module>|<module>berkeleydb</module>\n    <module>jdbc</module>|' pom.xml \

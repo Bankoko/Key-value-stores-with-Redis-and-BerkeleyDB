@@ -1,0 +1,11 @@
+[WARN]  Running against a source checkout. In order to get our runtime dependencies we'll have to invoke Maven. Depending on the state of your system, this may take ~30-45 seconds
+[DEBUG]  Running 'mvn -B -pl site.ycsb:redis-binding -am package -DskipTests dependency:list -DoutputAbsoluteArtifactFilename -DappendOutput=false -DoutputFile=/tmp/tmpwh6let8n'
+/opt/java/openjdk/bin/java -cp /opt/YCSB/redis/conf:/opt/YCSB/redis/target/redis-binding-0.18.0-SNAPSHOT.jar:/root/.m2/repository/org/apache/htrace/htrace-core4/4.1.0-incubating/htrace-core4-4.1.0-incubating.jar:/root/.m2/repository/org/hdrhistogram/HdrHistogram/2.1.12/HdrHistogram-2.1.12.jar:/root/.m2/repository/org/codehaus/jackson/jackson-mapper-asl/1.9.4/jackson-mapper-asl-1.9.4.jar:/root/.m2/repository/redis/clients/jedis/2.9.0/jedis-2.9.0.jar:/root/.m2/repository/org/apache/commons/commons-pool2/2.4.2/commons-pool2-2.4.2.jar:/root/.m2/repository/org/codehaus/jackson/jackson-core-asl/1.9.4/jackson-core-asl-1.9.4.jar:/opt/YCSB/core/target/core-0.18.0-SNAPSHOT.jar site.ycsb.Client -db site.ycsb.db.RedisClient -s -P /opt/YCSB/workloads/workloadc -p recordcount=1000 -p operationcount=1000 -threads 1 -p redis.host=redis -p redis.port=6379 -load
+Command line: -db site.ycsb.db.RedisClient -s -P /opt/YCSB/workloads/workloadc -p recordcount=1000 -p operationcount=1000 -threads 1 -p redis.host=redis -p redis.port=6379 -load
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Starting test.
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-11-17 20:57:08:238 0 sec: 0 operations; est completion in 0 second 
+2026-11-17 20:57:09:474 1 sec: 1000 operations; 754.15 current ops/sec; [CLEANUP: Count=1, Max=1186, Min=1186, Avg=1186, 50=1186, 90=1186, 99=1186, 99.9=1186, 99.99=1186] [INSERT: Count=1000, Max=18975, Min=615, Avg=1134.24, 50=963, 90=1612, 99=4367, 99.9=5499, 99.99=18975] 

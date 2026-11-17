@@ -9,15 +9,19 @@
   </parent>
 
   <artifactId>berkeleydb-binding</artifactId>
-  <name>BerkeleyDB Java Edition Binding</name>
+  <name>Native Berkeley DB Binding</name>
   <packaging>jar</packaging>
 
   <dependencies>
-    <!-- Oracle Berkeley DB Java Edition (embedded, no server needed) -->
+    <!--
+      Native Berkeley DB Java API (com.sleepycat.db), NOT Berkeley DB Java Edition
+      (com.sleepycat.je). The Dockerfile installs Debian/Ubuntu's db.jar into the
+      container-local Maven repository under these coordinates.
+    -->
     <dependency>
       <groupId>com.sleepycat</groupId>
-      <artifactId>je</artifactId>
-      <version>18.3.12</version>
+      <artifactId>db-native</artifactId>
+      <version>5.3.28</version>
     </dependency>
     <dependency>
       <groupId>site.ycsb</groupId>

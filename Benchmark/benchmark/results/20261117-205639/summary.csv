@@ -1,0 +1,7 @@
+database,workload,phase,runtime_ms,throughput_ops_s,read_avg_us,read_p99_us,update_avg_us,update_p99_us,insert_avg_us,insert_p99_us,scan_avg_us,scan_p99_us
+berkeleydb,workloadc,load,246,4065.040650406504,,,,,64.94,715,,
+berkeleydb,workloadc,run,246,4065.040650406504,39.289,582,,,,,,
+postgres,workloadc,load,4753,210.39343572480539,,,,,4115.088,10783,,
+postgres,workloadc,run,1418,705.2186177715091,835.383,2747,,,,,,
+redis,workloadc,load,1327,753.5795026375282,,,,,1134.237,4367,,
+redis,workloadc,run,772,1295.3367875647668,598.915,1940,,,,,,

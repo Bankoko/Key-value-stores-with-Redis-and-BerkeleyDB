@@ -1,4 +1,4 @@
 /**
- * YCSB binding for Oracle Berkeley DB Java Edition (embedded key-value store).
+ * YCSB binding for native Oracle Berkeley DB through the com.sleepycat.db JNI API.
  */
 package site.ycsb.db.berkeleydb;
