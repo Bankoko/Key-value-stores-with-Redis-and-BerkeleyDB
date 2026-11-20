@@ -1,3 +1,0 @@
-database,workload,phase,runtime_ms,throughput_ops_s,read_avg_us,read_p99_us,update_avg_us,update_p99_us,insert_avg_us,insert_p99_us,scan_avg_us,scan_p99_us
-berkeleydb,workloadc,load,260,3846.153846153846,,,,,59.849,454,,
-berkeleydb,workloadc,run,234,4273.504273504273,38.638,493,,,,,,

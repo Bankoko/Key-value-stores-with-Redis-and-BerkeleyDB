@@ -1,15 +1,32 @@
-# Benchmark YCSB: Redis vs PostgreSQL vs native Berkeley DB
+# YCSB benchmark: Redis vs PostgreSQL vs native Berkeley DB
 
-This benchmark uses one YCSB driver for all three systems:
+This directory contains the main benchmark used to compare Redis, PostgreSQL, and native Berkeley DB with the same YCSB workload generator.
 
-- Redis: YCSB Redis binding
-- PostgreSQL: YCSB JDBC binding
-- Berkeley DB: custom binding using `com.sleepycat.db` + JNI + native Berkeley DB 5.3
+## Database bindings
 
-**Important:** this is native Berkeley DB, not Berkeley DB Java Edition (`com.sleepycat.je`).
-The benchmark container installs Ubuntu's `libdb5.3-java`, which provides `/usr/share/java/db.jar`
-and the JNI/native Berkeley DB runtime. During the image build, `db.jar` is registered in Maven's
-local repository as `com.sleepycat:db-native:5.3.28` so the custom YCSB module can compile normally.
+- **Redis:** YCSB Redis binding
+- **PostgreSQL:** YCSB JDBC binding
+- **Berkeley DB:** custom binding using `com.sleepycat.db` + JNI + native Berkeley DB 5.3
+
+> **Important:** this is native Berkeley DB, not Berkeley DB Java Edition (`com.sleepycat.je`).
+
+The benchmark image installs both `libdb5.3-java` and `libdb5.3-java-jni`. The first provides the native Berkeley DB Java API (`/usr/share/java/db.jar`); the second provides its JNI library. During the image build, `db.jar` is registered in the container-local Maven repository as `com.sleepycat:db-native:5.3.28` so the custom YCSB module can compile normally.
+
+## Architecture
+
+Redis and PostgreSQL are client-server systems. Berkeley DB is embedded in the benchmark process:
+
+```text
+YCSB JVM
+├── Redis binding  ───────────────> Redis container
+├── JDBC binding   ───────────────> PostgreSQL container
+└── Berkeley DB binding
+      └── com.sleepycat.db
+            └── JNI
+                  └── native Berkeley DB library + database files
+```
+
+This architectural difference is intentional and should be discussed when interpreting benchmark results.
 
 ## Structure
 
@@ -25,78 +42,134 @@ benchmark/
   summarize.py
 ```
 
-Berkeley DB data is stored in the Docker volume mounted at `/data/bdb`.
-The native binding supports `BTREE` and `HASH` through the `BDB_TYPE` environment variable.
-YCSB range scans require ordered keys, so use `BTREE` for workloads containing scans (for example workload E).
+Berkeley DB data is stored in the Docker volume mounted at `/data/bdb`. Redis and PostgreSQL also use Docker volumes.
 
-## Commands
+The native Berkeley DB binding supports `BTREE` and `HASH` through `BDB_TYPE`. YCSB range scans require ordered keys, so use `BTREE` for workloads containing scans, such as workload E.
+
+## Setup
+
+Build the benchmark image:
 
 ```bash
-# 1. Rebuild because the Berkeley DB implementation changed from JE to native BDB
 docker compose build --no-cache benchmark
-
-# 2. Start services
-docker compose up -d
-
-# 3. Quick native-BDB test (BTREE)
-docker compose exec \
-  -e RECORDS=1000 \
-  -e OPERATIONS=1000 \
-  -e THREADS=1 \
-  -e WORKLOADS=workloadc \
-  -e BDB_TYPE=BTREE \
-  benchmark bash /benchmark/run_benchmark.sh
-
-# 4. Default benchmark (A, B, C; 100k records; 4 threads)
-docker compose exec benchmark bash /benchmark/run_benchmark.sh
-
-# 5. Benchmark BDB Hash for point workloads A/B/C
-docker compose exec \
-  -e BDB_TYPE=HASH \
-  -e WORKLOADS="workloada workloadb workloadc" \
-  benchmark bash /benchmark/run_benchmark.sh
-
-# 6. Example with modified parameters
-docker compose exec \
-  -e RECORDS=500000 \
-  -e OPERATIONS=500000 \
-  -e THREADS=8 \
-  -e BDB_TYPE=BTREE \
-  -e WORKLOADS="workloada workloadb" \
-  benchmark bash /benchmark/run_benchmark.sh
 ```
 
-Results are written under `benchmark/results/`.
+Start all services:
 
-## Run Berkeley DB by hand
+```bash
+docker compose up -d
+```
+
+Check their status:
+
+```bash
+docker compose ps
+```
+
+PostgreSQL is exposed as `localhost:5433` on the host to avoid conflicts with a local PostgreSQL server. Inside the Docker network, the benchmark connects to `postgres:5432`.
+
+## Quick smoke tests
+
+### Native Berkeley DB only
+
+```bash
+docker compose exec -e DATABASES=berkeleydb -e RECORDS=1000 -e OPERATIONS=1000 -e THREADS=1 -e WORKLOADS=workloadc -e BDB_TYPE=BTREE benchmark bash /benchmark/run_benchmark.sh
+```
+
+### All three databases
+
+`DATABASES` is a **space-separated** list.
+
+```bash
+docker compose exec -e DATABASES="berkeleydb redis postgres" -e RECORDS=1000 -e OPERATIONS=1000 -e THREADS=1 -e WORKLOADS=workloadc -e BDB_TYPE=BTREE benchmark bash /benchmark/run_benchmark.sh
+```
+
+## Other benchmark examples
+
+Run the script with its defaults (`workloada workloadb workloadc`, 100k records, 100k operations, 4 threads):
+
+```bash
+docker compose exec benchmark bash /benchmark/run_benchmark.sh
+```
+
+Benchmark Berkeley DB Hash for point workloads A/B/C:
+
+```bash
+docker compose exec -e DATABASES=berkeleydb -e BDB_TYPE=HASH -e WORKLOADS="workloada workloadb workloadc" benchmark bash /benchmark/run_benchmark.sh
+```
+
+Example with modified parameters:
+
+```bash
+docker compose exec -e DATABASES="berkeleydb redis postgres" -e RECORDS=500000 -e OPERATIONS=500000 -e THREADS=8 -e BDB_TYPE=BTREE -e WORKLOADS="workloada workloadb" benchmark bash /benchmark/run_benchmark.sh
+```
+
+Results are written under `benchmark/results/<timestamp>/`. Each run produces raw YCSB output plus a `summary.csv` generated by `summarize.py`.
+
+## Berkeley DB configuration
+
+The custom binding supports:
+
+- `berkeleydb.type=BTREE|HASH` — default `BTREE`
+- `berkeleydb.transactional=true|false` — default `true`
+- `berkeleydb.durability=SYNC|WRITE_NO_SYNC|NO_SYNC` — default `WRITE_NO_SYNC`
+- `berkeleydb.cachesize=<bytes>` — default `67108864` (64 MiB)
+
+The runner exposes the main Berkeley DB options as environment variables:
+
+- `BDB_TYPE`
+- `BDB_DURABILITY`
+- `BDB_CACHE_SIZE`
+
+For write-performance comparisons, document the durability configuration of all three DBMSs. `SYNC`, `WRITE_NO_SYNC`, and `NO_SYNC` do not provide the same durability guarantees.
+
+## Run Berkeley DB directly with YCSB
+
+Enter the benchmark container:
 
 ```bash
 docker compose exec benchmark bash
+```
 
+Load data:
+
+```bash
 /opt/YCSB/bin/ycsb load berkeleydb \
   -s \
   -P /opt/YCSB/workloads/workloadc \
   -p berkeleydb.dir=/data/bdb \
   -p berkeleydb.type=BTREE \
   -p berkeleydb.durability=WRITE_NO_SYNC \
+  -p berkeleydb.cachesize=67108864 \
   -p recordcount=1000
+```
 
+Run workload C:
+
+```bash
 /opt/YCSB/bin/ycsb run berkeleydb \
   -s \
   -P /opt/YCSB/workloads/workloadc \
   -p berkeleydb.dir=/data/bdb \
   -p berkeleydb.type=BTREE \
   -p berkeleydb.durability=WRITE_NO_SYNC \
+  -p berkeleydb.cachesize=67108864 \
   -p recordcount=1000 \
   -p operationcount=1000
 ```
 
-## Berkeley DB configuration
+## Cleaning the environment
 
-- `berkeleydb.type=BTREE|HASH` (default `BTREE`)
-- `berkeleydb.transactional=true|false` (default `true`)
-- `berkeleydb.durability=SYNC|WRITE_NO_SYNC|NO_SYNC` (default `WRITE_NO_SYNC`)
-- `berkeleydb.cachesize=<bytes>` (default `67108864`, i.e. 64 MiB)
+Stop the containers while keeping their data volumes:
 
-For write-performance comparisons, document the durability configuration of all three DBMSs. `SYNC`,
-`WRITE_NO_SYNC`, and `NO_SYNC` do not provide the same durability guarantees.
+```bash
+docker compose down
+```
+
+To also delete all benchmark database volumes and their contents:
+
+```bash
+docker compose down -v
+```
+
+Use `down -v` only when you intentionally want to reset all persisted benchmark data.

@@ -1,0 +1,21 @@
+# Generated benchmark results
+Benchmark/benchmark/results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Java / Maven
+**/target/
+*.class
+
+# IDE / editor
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
