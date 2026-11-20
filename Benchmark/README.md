@@ -173,3 +173,53 @@ docker compose down -v
 ```
 
 Use `down -v` only when you intentionally want to reset all persisted benchmark data.
+
+## Automated benchmark campaign
+
+`run_matrix.sh` automates the repeated benchmark campaign without changing the database adapters. It runs the existing `benchmark/run_benchmark.sh` for every requested record count and repetition, stores every raw YCSB result, and produces combined and aggregate CSV files.
+
+Default campaign:
+
+- databases: Berkeley DB (BTREE), Redis, PostgreSQL
+- workloads: C, B, A
+- record counts: 1k, 10k, 100k, 1M
+- operations per workload run: 100k
+- threads: 1
+- repetitions: 6
+- first repetition: warm-up, excluded from aggregate statistics
+
+Run the full default campaign from `Benchmark/`:
+
+```bash
+./run_matrix.sh
+```
+
+Run a small pilot first:
+
+```bash
+SIZES="1000 10000" OPERATIONS=10000 REPEATS=2 WARMUP_RUNS=1 ./run_matrix.sh
+```
+
+All settings can be overridden with environment variables. For example:
+
+```bash
+SIZES="1000 10000 100000" OPERATIONS=100000 REPEATS=6 THREADS=1 ./run_matrix.sh
+```
+
+Each campaign is written below `benchmark/results/<campaign-id>/` and contains:
+
+- `config.env` — exact benchmark parameters
+- `system_info.txt` — Git commit and host/Docker information
+- `records_<N>/run_<R>/` — raw YCSB output and per-run `summary.csv`
+- `all_runs.csv` — every individual summarized measurement
+- `aggregate.csv` — means and sample standard deviations with warm-up repetitions excluded
+
+If a campaign is interrupted, resume it by reusing the printed campaign ID:
+
+```bash
+CAMPAIGN_ID=20261120-210000 ./run_matrix.sh
+```
+
+Completed repetitions are detected through their `summary.csv` and skipped. The script refuses to resume an existing campaign with different benchmark parameters.
+
+The summarizer records operation counts plus average, P50, P95, and P99 latency for reads, updates, inserts, and scans. The aggregate file reports the mean and standard deviation across the non-warm-up repetitions.

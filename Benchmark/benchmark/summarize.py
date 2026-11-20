@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize YCSB output files (<db>_<workload>_<load|run>.txt) of one results directory into summary.csv."""
+"""Summarize YCSB output files of one results directory into summary.csv."""
 import csv
 import re
 import sys
@@ -22,7 +22,14 @@ def main(results_dir):
     results_dir = Path(results_dir)
     columns = ["database", "workload", "phase", "runtime_ms", "throughput_ops_s"]
     for op in OPERATIONS:
-        columns += [op.lower() + "_avg_us", op.lower() + "_p99_us"]
+        prefix = op.lower()
+        columns += [
+            prefix + "_operations",
+            prefix + "_avg_us",
+            prefix + "_p50_us",
+            prefix + "_p95_us",
+            prefix + "_p99_us",
+        ]
 
     rows = []
     for path in sorted(results_dir.glob("*_*_*.txt")):
@@ -36,8 +43,12 @@ def main(results_dir):
             "throughput_ops_s": m.get(("OVERALL", "Throughput(ops/sec)"), ""),
         }
         for op in OPERATIONS:
-            row[op.lower() + "_avg_us"] = m.get((op, "AverageLatency(us)"), "")
-            row[op.lower() + "_p99_us"] = m.get((op, "99thPercentileLatency(us)"), "")
+            prefix = op.lower()
+            row[prefix + "_operations"] = m.get((op, "Operations"), "")
+            row[prefix + "_avg_us"] = m.get((op, "AverageLatency(us)"), "")
+            row[prefix + "_p50_us"] = m.get((op, "50thPercentileLatency(us)"), "")
+            row[prefix + "_p95_us"] = m.get((op, "95thPercentileLatency(us)"), "")
+            row[prefix + "_p99_us"] = m.get((op, "99thPercentileLatency(us)"), "")
         rows.append(row)
 
     out = results_dir / "summary.csv"
