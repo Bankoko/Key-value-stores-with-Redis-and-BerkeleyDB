@@ -174,52 +174,71 @@ docker compose down -v
 
 Use `down -v` only when you intentionally want to reset all persisted benchmark data.
 
-## Automated benchmark campaign
+## Assignment-aligned final benchmark
 
-`run_matrix.sh` automates the repeated benchmark campaign without changing the database adapters. It runs the existing `benchmark/run_benchmark.sh` for every requested record count and repetition, stores every raw YCSB result, and produces combined and aggregate CSV files.
+For the final project measurements, use `run_project_benchmark.sh`. It is deliberately small and follows the lecturer's benchmark requirements: scale the application from **1K to 1M objects**, execute each benchmark case **6 times**, discard the first execution as warm-up, and average the remaining 5 executions.
 
-Default campaign:
+The project studies **Redis and native Berkeley DB** as the two key-value tools. **PostgreSQL is the traditional relational baseline**.
 
-- databases: Berkeley DB (BTREE), Redis, PostgreSQL
-- workloads: C, B, A
-- record counts: 1k, 10k, 100k, 1M
-- operations per workload run: 100k
-- threads: 1
-- repetitions: 6
-- first repetition: warm-up, excluded from aggregate statistics
+### Final experiment design
 
-Run the full default campaign from `Benchmark/`:
+The main experiment uses YCSB **workload B** (95% reads, 5% updates) as a representative read-heavy key-value application workload:
 
-```bash
-./run_matrix.sh
-```
+- objects: `1K`, `10K`, `100K`, `1M`
+- systems: Berkeley DB BTREE (`WRITE_NO_SYNC`), Redis, PostgreSQL
+- operations per execution: `100K`
+- threads: `1`
+- executions per case: `6`
+- execution 1: warm-up, excluded
+- executions 2-6: averaged
 
-Run a small pilot first:
+For each database and dataset size, the data is **loaded once**, then the same application workload is executed six times. This avoids paying the database population cost six times and matches the assignment's repeated-query/update methodology more closely.
 
-```bash
-SIZES="1000 10000" OPERATIONS=10000 REPEATS=2 WARMUP_RUNS=1 ./run_matrix.sh
-```
+Two small supplemental experiments are included:
 
-All settings can be overridden with environment variables. For example:
+1. **Workload characteristics at 10K:** workload A (50% read / 50% update) and workload C (100% read). Workload B is reused from the main 10K result.
+2. **Berkeley DB durability at 10K:** workload A with BDB `SYNC`. The `WRITE_NO_SYNC` BDB result is reused from the workload-characteristics experiment. Redis and PostgreSQL keep their repository/default persistence settings, so these settings must be described rather than treated as identical durability semantics.
 
-```bash
-SIZES="1000 10000 100000" OPERATIONS=100000 REPEATS=6 THREADS=1 ./run_matrix.sh
-```
-
-Each campaign is written below `benchmark/results/<campaign-id>/` and contains:
-
-- `config.env` — exact benchmark parameters
-- `system_info.txt` — Git commit and host/Docker information
-- `records_<N>/run_<R>/` — raw YCSB output and per-run `summary.csv`
-- `all_runs.csv` — every individual summarized measurement
-- `aggregate.csv` — means and sample standard deviations with warm-up repetitions excluded
-
-If a campaign is interrupted, resume it by reusing the printed campaign ID:
+Run the complete campaign from `Benchmark/`:
 
 ```bash
-CAMPAIGN_ID=20261120-210000 ./run_matrix.sh
+chmod +x run_project_benchmark.sh benchmark/run_repeated_case.sh
+docker compose up -d
+./run_project_benchmark.sh
 ```
 
-Completed repetitions are detected through their `summary.csv` and skipped. The script refuses to resume an existing campaign with different benchmark parameters.
+The results are written to `benchmark/results/project-<timestamp>/`. At the suite root, the automation creates:
 
-The summarizer records operation counts plus average, P50, P95, and P99 latency for reads, updates, inserts, and scans. The aggregate file reports the mean and standard deviation across the non-warm-up repetitions.
+- `all_runs.csv` — every load and execution, including the warm-up
+- `aggregate.csv` — means and sample standard deviations for all non-warm-up executions
+- `main_scaling.csv` — the 1K/10K/100K/1M workload-B comparison
+- `workload_mix.csv` — the 10K A/B/C comparison
+- `durability.csv` — the 10K workload-A durability/context comparison
+- `suite_config.env` and `system_info.txt` — reproducibility metadata
+
+If execution is interrupted, reuse the printed suite ID. Completed cases are skipped; an incomplete case is restarted from a clean database state:
+
+```bash
+SUITE_ID=project-20261120-230000 ./run_project_benchmark.sh
+```
+
+For a quick orchestration test before committing to the full campaign, keep 10K in the size list so the A/B/C view can reuse workload B:
+
+```bash
+SIZES="1000 10000" OPERATIONS=10000 REPEATS=2 WARMUP_RUNS=1 ./run_project_benchmark.sh
+```
+
+### Other benchmark helpers
+
+`run_matrix.sh` and `run_experiments.sh` are retained as exploratory helpers from development. They are **not** the recommended scripts for the final assignment measurements; use `run_project_benchmark.sh` for the final campaign.
+
+## Publishing validated results
+
+Development output under `benchmark/results/` is ignored by Git. After validating a final campaign, copy the curated CSVs and reproducibility metadata into `published_results/<campaign-name>/` and commit that directory so teammates can use the measurements without rerunning the full benchmark.
+
+Example:
+
+```bash
+mkdir -p published_results/final
+cp benchmark/results/<project-id>/{all_runs.csv,aggregate.csv,main_scaling.csv,workload_mix.csv,durability.csv,suite_config.env,system_info.txt} published_results/final/
+```
