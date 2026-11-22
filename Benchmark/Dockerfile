@@ -7,7 +7,8 @@ FROM eclipse-temurin:11-jdk-jammy
 # Symlink it into /usr/lib, which is in the JVM search path in this image.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      git maven python3 curl redis-tools postgresql-client \
+      git maven python3 python3-pandas python3-matplotlib \
+      curl redis-tools postgresql-client \
       libdb5.3-java libdb5.3-java-jni \
  && ln -sf /usr/bin/python3 /usr/bin/python \
  && test -f /usr/share/java/db.jar \

@@ -56,6 +56,8 @@ services:
       # BerkeleyDB data lives on a Docker volume, like Redis and PostgreSQL. A bind mount
       # from Windows would be much slower and would unfairly penalise BerkeleyDB.
       - bdb-data:/data/bdb
+      - ./published_results/final:/published_results/final
+      - ./plots:/plots
     depends_on:
       redis:
         condition: service_healthy
