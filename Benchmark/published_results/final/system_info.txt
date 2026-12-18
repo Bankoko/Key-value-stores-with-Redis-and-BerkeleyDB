@@ -22,7 +22,7 @@ Socket(s):                               1
 Stepping:                                1
 BogoMIPS:                                5788.92
 Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch ssbd vmmcall fsgsbase bmi1 avx2 bmi2 rdseed adx clflushopt sha_ni arat
-Hypervisor vendor:                       KVM
+Hypervisor vendor:                       Virtualbox
 Virtualization type:                     full
 L1d cache:                               192 KiB (6 instances)
 L1i cache:                               192 KiB (6 instances)
